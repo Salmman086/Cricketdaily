@@ -40,7 +40,7 @@ export function score(d,m){
  if(legal&&s.b%6===0)s.ends.reverse()
  if(s.ends[0]==null)s.ends.reverse()
  s.all=s.w>=d.size-(d.last?0:1)
- if(s.all||s.b>=6*d.overs||innings.length===2&&s.r>innings[0].r){
+ if(s.all||s.b>=6*(m.overs??d.overs)||innings.length===2&&s.r>innings[0].r){
  if(innings.length===1){bat=m.b;field=m.a;s=fresh()}
  else{done=true;winner=s.r===innings[0].r?null:s.r>innings[0].r?bat:field}
  }
@@ -56,7 +56,7 @@ export function totals(d,games){
  if(!g.m.started)continue
  for(let p of g.players){let pi=d.teams[p.t].players.indexOf(p.name),key=p.t+'-'+pi,q=all[key]??={...p,i:pi,games:0};if(q.games)for(let k of ['r','b','w','bb','c','points','four','six','catches','dot'])q[k]+=p[k];q.games++;q.sr=q.b?q.r*100/q.b:0;q.ec=q.bb?q.c*6/q.bb:0}
  if(!g.done||g.m.stage!=='League')continue
- for(let s of g.innings){let x=rows[s.bat],y=rows[s.field],b=s.all?6*d.overs:s.b
+ for(let s of g.innings){let x=rows[s.bat],y=rows[s.field],b=s.all?6*(g.m.overs??d.overs):s.b
  x.r+=s.r;x.b+=b;y.ar+=s.r;y.ab+=b;x.p++
  if(g.winner===null)x.pts+=d.tie
  else if(g.winner===x.i){x.w++;x.pts+=d.win}else{x.l++;x.pts+=d.loss}
@@ -83,10 +83,10 @@ export function bracket(d){
  let ms=d.matches.slice(0,6),gs=ms.map(m=>score(d,m))
  if(gs.length===6&&gs.every(g=>g.done)){
  const {rows}=totals(d,gs)
- const semi=d.matches[6]?.started?d.matches[6]:fixture(rows[1].i,rows[2].i,'Semifinal')
+ const semi=d.matches[6]?.started?d.matches[6]:{...fixture(rows[1].i,rows[2].i,'Semifinal'),overs:d.matches[6]?.overs}
  ms.push(semi)
  const g=score(d,semi)
- if(g.done&&g.winner!==null)ms.push(d.matches[7]?.started?d.matches[7]:fixture(rows[0].i,g.winner,'Grand final'))
+ if(g.done&&g.winner!==null)ms.push(d.matches[7]?.started?d.matches[7]:{...fixture(rows[0].i,g.winner,'Grand final'),overs:d.matches[7]?.overs})
  }
  return {...d,matches:ms}
 }
