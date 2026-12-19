@@ -12,10 +12,14 @@ export function score(d,m){
  if(m.lineups)d={...d,teams:d.teams.map((t,i)=>({...t,players:m.lineups[i]||t.players}))}
  let stats={},innings=[],bat=m.a,field=m.b,done=false,winner=null
  for(let t of [bat,field])d.teams[t].players.forEach((name,i)=>{stats[t+'-'+i]={name,t,i,r:0,b:0,four:0,six:0,w:0,bb:0,c:0,dot:0,catches:0,points:0}})
- function fresh(){let s={bat,field,r:0,b:0,w:0,ends:[0,1],used:[0,1],free:false,logs:[],extra:0};innings.push(s);return s}
+ function fresh(){let s={bat,field,r:0,b:0,w:0,ends:[0,1],used:m.flex?[]:[0,1],free:false,logs:[],extra:0};innings.push(s);return s}
  let s=fresh()
  for(let e of m.balls){
  if(done)break
+ if(e.pair){
+ s.ends=[...e.pair]
+ for(const i of s.ends)if(i!=null&&!s.used.includes(i))s.used.push(i)
+ }
  let {n,k,bowler,out,fielder,next}=e
  let wd=k==='Wide',nb=k==='No ball',bye=k==='Bye'||k==='Leg bye',legal=!(wd&&d.wideAgain||nb&&d.noAgain),extra=wd?d.wide:nb?d.no:0
  let a=stats[bat+'-'+s.ends[0]],p=stats[field+'-'+bowler],runs=wd||bye?0:n
@@ -29,7 +33,7 @@ export function score(d,m){
  stats[bat+'-'+s.ends[idx]].out=out
  if(out!=='Run out')p.w++
  if(['Caught','Run out','Stumped'].includes(out))stats[field+'-'+fielder].catches++
- if(s.used.length<d.size){s.ends[idx]=next;s.used.push(next)}else s.ends[idx]=null
+ if(next!=null&&next<d.size&&!s.ends.includes(next)&&stats[bat+'-'+next]&&!stats[bat+'-'+next].out){s.ends[idx]=next;if(!s.used.includes(next))s.used.push(next)}else s.ends[idx]=null
  }
  s.logs.push({...e,label:out?'W':wd?'Wd'+(n||''):nb?'Nb'+(n||''):bye?n+'B':String(n),who:a.name,by:p.name,at:overs(s.b)})
  if(n%2)s.ends.reverse()
